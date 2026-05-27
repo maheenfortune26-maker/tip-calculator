@@ -19,7 +19,7 @@ python3 -m http.server 8080
 # visit http://localhost:8080
 ```
 
-Deployed URL: _[add your Vercel/Netlify link here once deployed]_
+Deployed URL:https://maheenfortune26-maker.github.io/tip-calculator/
 
 ---
 
