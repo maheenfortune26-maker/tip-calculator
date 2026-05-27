@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tip Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --card: #ffffff;
+      --result-bg: #1a2e2e;
+      --accent: #26c0ab;
+      --accent-dark: #1ea090;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --error: #e05a5a;
+      --border: #e0ddd6;
+      --preset-bg: #f0efea;
+      --preset-active: #26c0ab;
+      --preset-active-text: #fff;
+      --radius: 8px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.1rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.09);
+    }
+
+    /* ---- LEFT PANEL ---- */
+    .inputs {
+      background: var(--card);
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap .prefix {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1rem;
+      pointer-events: none;
+      font-family: 'DM Mono', monospace;
+    }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1.05rem;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      background: #fafaf8;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    input.has-prefix { padding-left: 30px; }
+    input.has-suffix { padding-right: 30px; }
+
+    .input-wrap .suffix {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 1rem;
+      pointer-events: none;
+      font-family: 'DM Mono', monospace;
+    }
+
+    input.error-field {
+      border-color: var(--error) !important;
+    }
+
+    .error-msg {
+      font-size: 0.78rem;
+      color: var(--error);
+      min-height: 16px;
+      font-weight: 500;
+    }
+
+    /* tip presets */
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .preset-btn {
+      padding: 10px 4px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--preset-bg);
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-family: 'DM Mono', monospace;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .preset-btn:hover { background: #e0ece9; color: var(--text); }
+    .preset-btn.active {
+      background: var(--preset-active);
+      color: var(--preset-active-text);
+    }
+
+    .custom-tip-wrap {
+      position: relative;
+    }
+
+    .reset-btn {
+      margin-top: 4px;
+      padding: 11px;
+      width: 100%;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--preset-bg);
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .reset-btn:hover { background: #e6e3dc; color: var(--text); }
+
+    /* ---- RIGHT PANEL ---- */
+    .results {
+      background: var(--result-bg);
+      padding: 32px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .result-items {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      color: #7eada8;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      line-height: 1.4;
+    }
+    .result-label small {
+      display: block;
+      font-size: 0.72rem;
+      color: #527470;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .result-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.5rem;
+      color: var(--accent);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .result-divider {
+      border: none;
+      border-top: 1px solid #2c4040;
+    }
+
+    .per-person-block {
+      background: #0f1e1e;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .per-person-block .result-label { color: #7eada8; }
+    .per-person-block .result-value {
+      font-size: 2.2rem;
+      color: var(--accent);
+    }
+
+    /* ---- RESPONSIVE ---- */
+    @media (max-width: 600px) {
+      body { padding: 24px 12px 48px; }
+      .app {
+        grid-template-columns: 1fr;
+        border-radius: 12px;
+      }
+      .inputs { padding: 24px 20px; }
+      .results { padding: 24px 20px; }
+      .preset-row { grid-template-columns: repeat(3, 1fr); }
+      .custom-tip-wrap { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Splitter</h1>
+</header>
+
+<main class="app" role="main">
+  <!-- LEFT: Inputs -->
+  <section class="inputs" aria-label="Calculator inputs">
+
+    <div class="field">
+      <label for="bill">Bill Amount</label>
+      <div class="input-wrap">
+        <span class="prefix" aria-hidden="true">$</span>
+        <input
+          id="bill"
+          type="number"
+          class="has-prefix"
+          placeholder="0.00"
+          min="0"
+          step="0.01"
+          autocomplete="off"
+          aria-describedby="bill-error"
+        />
+      </div>
+      <span class="error-msg" id="bill-error" role="alert" aria-live="polite"></span>
+    </div>
+
+    <div class="field">
+      <label>Tip %</label>
+      <div class="preset-row" role="group" aria-label="Tip percentage presets">
+        <button class="preset-btn" data-tip="10" type="button" aria-pressed="false">10%</button>
+        <button class="preset-btn" data-tip="15" type="button" aria-pressed="false">15%</button>
+        <button class="preset-btn" data-tip="20" type="button" aria-pressed="false">20%</button>
+        <div class="custom-tip-wrap input-wrap">
+          <input
+            id="custom-tip"
+            type="number"
+            placeholder="Custom"
+            min="0"
+            max="100"
+            step="1"
+            class="has-suffix"
+            autocomplete="off"
+            aria-label="Custom tip percentage"
+            aria-describedby="tip-error"
+          />
+          <span class="suffix" aria-hidden="true">%</span>
+        </div>
+      </div>
+      <span class="error-msg" id="tip-error" role="alert" aria-live="polite"></span>
+    </div>
+
+    <div class="field">
+      <label for="people">Number of People</label>
+      <div class="input-wrap">
+        <input
+          id="people"
+          type="number"
+          placeholder="1"
+          min="1"
+          step="1"
+          autocomplete="off"
+          aria-describedby="people-error"
+        />
+      </div>
+      <span class="error-msg" id="people-error" role="alert" aria-live="polite"></span>
+    </div>
+
+    <button class="reset-btn" type="button" id="reset-btn" aria-label="Reset all fields">Reset</button>
+
+  </section>
+
+  <!-- RIGHT: Results -->
+  <section class="results" aria-label="Calculation results" aria-live="polite">
+    <div class="result-items">
+
+      <div class="result-row">
+        <div class="result-label">
+          Tip Amount
+          <small>per person</small>
+        </div>
+        <div class="result-value" id="tip-per-person" aria-label="Tip per person">$0.00</div>
+      </div>
+
+      <hr class="result-divider" />
+
+      <div class="result-row">
+        <div class="result-label">Total Tip</div>
+        <div class="result-value" id="total-tip" aria-label="Total tip">$0.00</div>
+      </div>
+
+      <div class="result-row">
+        <div class="result-label">Grand Total</div>
+        <div class="result-value" id="grand-total" aria-label="Grand total">$0.00</div>
+      </div>
+
+    </div>
+
+    <div class="per-person-block">
+      <div class="result-row">
+        <div class="result-label">
+          Total / Person
+          <small>bill + tip</small>
+        </div>
+        <div class="result-value" id="per-person" aria-label="Total per person">$0.00</div>
+      </div>
+    </div>
+
+  </section>
+</main>
+
+<script>
+  const billInput    = document.getElementById('bill');
+  const customTip    = document.getElementById('custom-tip');
+  const peopleInput  = document.getElementById('people');
+  const presetBtns   = document.querySelectorAll('.preset-btn');
+  const resetBtn     = document.getElementById('reset-btn');
+
+  const billError    = document.getElementById('bill-error');
+  const tipError     = document.getElementById('tip-error');
+  const peopleError  = document.getElementById('people-error');
+
+  const tipPerPerson = document.getElementById('tip-per-person');
+  const totalTip     = document.getElementById('total-tip');
+  const grandTotal   = document.getElementById('grand-total');
+  const perPerson    = document.getElementById('per-person');
+
+  let activeTipPct = null; // null means custom
+
+  // ---- Preset buttons ----
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = parseInt(btn.dataset.tip);
+      activeTipPct = val;
+      customTip.value = '';
+      presetBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+      clearError(tipError, customTip);
+      calculate();
+    });
+  });
+
+  // Typing in custom clears presets
+  customTip.addEventListener('input', () => {
+    activeTipPct = null;
+    presetBtns.forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    calculate();
+  });
+
+  billInput.addEventListener('input', calculate);
+  peopleInput.addEventListener('input', calculate);
+
+  // ---- Reset ----
+  resetBtn.addEventListener('click', () => {
+    billInput.value = '';
+    customTip.value = '';
+    peopleInput.value = '';
+    activeTipPct = null;
+    presetBtns.forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    clearError(billError, billInput);
+    clearError(tipError, customTip);
+    clearError(peopleError, peopleInput);
+    setOutputs(0, 0, 0, 0);
+  });
+
+  // ---- Validation helpers ----
+  function showError(el, input, msg) {
+    el.textContent = msg;
+    input.classList.add('error-field');
+  }
+  function clearError(el, input) {
+    el.textContent = '';
+    input.classList.remove('error-field');
+  }
+
+  // ---- Main calculation ----
+  function calculate() {
+    let valid = true;
+
+    // Bill
+    const billRaw = billInput.value.trim();
+    const bill = parseFloat(billRaw);
+    if (billRaw === '') {
+      clearError(billError, billInput);
+    } else if (isNaN(bill) || bill <= 0) {
+      showError(billError, billInput, 'Enter a positive bill amount');
+      valid = false;
+    } else if (bill > 1_000_000) {
+      showError(billError, billInput, 'Amount seems too large');
+      valid = false;
+    } else {
+      clearError(billError, billInput);
+    }
+
+    // Tip
+    let tipPct;
+    if (activeTipPct !== null) {
+      tipPct = activeTipPct;
+      clearError(tipError, customTip);
+    } else {
+      const tipRaw = customTip.value.trim();
+      tipPct = parseFloat(tipRaw);
+      if (tipRaw === '') {
+        tipPct = 0;
+        clearError(tipError, customTip);
+      } else if (isNaN(tipPct) || tipPct < 0) {
+        showError(tipError, customTip, 'Tip % must be 0 or more');
+        valid = false;
+      } else if (tipPct > 100) {
+        showError(tipError, customTip, 'Tip % cannot exceed 100');
+        valid = false;
+      } else {
+        clearError(tipError, customTip);
+      }
+    }
+
+    // People
+    const peopleRaw = peopleInput.value.trim();
+    const people = parseInt(peopleRaw);
+    if (peopleRaw === '') {
+      clearError(peopleError, peopleInput);
+    } else if (isNaN(people) || people < 1 || !Number.isInteger(people)) {
+      showError(peopleError, peopleInput, 'Must be a whole number ≥ 1');
+      valid = false;
+    } else {
+      clearError(peopleError, peopleInput);
+    }
+
+    if (!valid || billRaw === '' || peopleRaw === '') {
+      if (!valid) setOutputs(0, 0, 0, 0);
+      return;
+    }
+
+    // Rounding policy: round up to nearest cent (ceiling)
+    // so the group never underpays.
+    const tipTotal    = bill * (tipPct / 100);
+    const grandTotalN = bill + tipTotal;
+
+    // per-person: ceiling to 2 decimal places
+    const rawPerPerson = grandTotalN / people;
+    const ppRounded    = Math.ceil(rawPerPerson * 100) / 100;
+
+    const tipPerPersonN = tipTotal / people;
+    const tppRounded    = Math.ceil(tipPerPersonN * 100) / 100;
+
+    setOutputs(tppRounded, tipTotal, grandTotalN, ppRounded);
+  }
+
+  function fmt(n) {
+    return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function setOutputs(tpp, tip, grand, pp) {
+    tipPerPerson.textContent = fmt(tpp);
+    totalTip.textContent     = fmt(tip);
+    grandTotal.textContent   = fmt(grand);
+    perPerson.textContent    = fmt(pp);
+  }
+</script>
+</body>
+</html>
